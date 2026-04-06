@@ -1,0 +1,72 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email    String   @unique
+  password String
+  name     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  obligations Obligation[]
+  payments    Payment[]
+}
+
+enum Frequency {
+  WEEKLY
+  BIWEEKLY
+  MONTHLY
+  QUARTERLY
+  YEARLY
+  CUSTOM
+}
+
+enum ObligationCategory {
+  SUBSCRIPTION
+  BILL
+  RENT
+  INSURANCE
+  LOAN
+  OTHER
+}
+
+model Obligation {
+  id          String            @id @default(cuid())
+  userId     String
+  user       User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  name       String
+  amount     Decimal           @db.Decimal(12, 2)
+  frequency  Frequency         @default(MONTHLY)
+  customDays Int?
+  
+  nextDueDate   DateTime
+  obligationCategory ObligationCategory @default(SUBSCRIPTION)
+  isActive       Boolean       @default(true)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  payments Payment[]
+}
+
+model Payment {
+  id            String      @id @default(cuid())
+  obligationId  String
+  obligation   Obligation  @relation(fields: [obligationId], references: [id], onDelete: Cascade)
+  userId        String
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  amount       Decimal     @db.Decimal(12, 2)
+  paidAt       DateTime    @default(now())
+  note        String?
+  
+  createdAt   DateTime   @default(now())
+}

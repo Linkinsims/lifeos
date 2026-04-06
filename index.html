@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>FlowOS — Cash Flow Forecasting</title>
+<meta name="description" content="Professional cash flow forecasting and scenario planning for South African SMEs">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script>
+tailwind.config={theme:{extend:{colors:{navy:{900:'#0F2027',800:'#1a1a2e',700:'#16213e',600:'#1e3a5f'},emerald:{500:'#10b981'},red:{500:'#ef4444'}},fontFamily:{sans:['Inter','sans-serif']}}}}
+</script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',sans-serif;background:#0F2027;color:#e2e8f0;overflow-x:hidden}
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:#1a1a2e}
+::-webkit-scrollbar-thumb{background:#334155;border-radius:3px}
+.glass{background:rgba(22,33,62,0.7);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,0.05)}
+.card{background:linear-gradient(135deg,rgba(30,58,95,0.6),rgba(26,26,46,0.8));border:1px solid rgba(255,255,255,0.06);border-radius:16px;padding:24px;transition:all .3s}
+.card:hover{border-color:rgba(16,185,129,0.2);transform:translateY(-2px)}
+.btn-primary{background:linear-gradient(135deg,#10b981,#059669);color:#fff;border:none;padding:10px 20px;border-radius:10px;font-weight:600;cursor:pointer;transition:all .3s}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 4px 20px rgba(16,185,129,0.3)}
+.btn-secondary{background:rgba(255,255,255,0.05);color:#cbd5e1;border:1px solid rgba(255,255,255,0.1);padding:10px 20px;border-radius:10px;font-weight:500;cursor:pointer;transition:all .3s}
+.btn-secondary:hover{background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.2)}
+.btn-danger{background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff;border:none;padding:10px 20px;border-radius:10px;font-weight:600;cursor:pointer;transition:all .3s}
+.btn-danger:hover{transform:translateY(-1px);box-shadow:0 4px 20px rgba(239,68,68,0.3)}
+input,select{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:#e2e8f0;padding:10px 14px;border-radius:10px;font-family:'Inter',sans-serif;font-size:14px;width:100%;transition:all .3s}
+input:focus,select:focus{outline:none;border-color:#10b981;box-shadow:0 0 0 3px rgba(16,185,129,0.1)}
+select option{background:#1a1a2e;color:#e2e8f0}
+.sidebar{width:260px;min-height:100vh;background:linear-gradient(180deg,#1a1a2e,#0F2027);border-right:1px solid rgba(255,255,255,0.05);position:fixed;left:0;top:0;z-index:50;transition:transform .3s}
+.sidebar a{display:flex;align-items:center;gap:12px;padding:12px 20px;color:#94a3b8;text-decoration:none;border-radius:10px;margin:2px 12px;transition:all .3s;font-weight:500;font-size:14px}
+.sidebar a:hover,.sidebar a.active{color:#10b981;background:rgba(16,185,129,0.08)}
+.sidebar a.active{border-left:3px solid #10b981}
+.main{margin-left:260px;padding:24px;min-height:100vh}
+.view{display:none;animation:fadeIn .4s ease}
+.view.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.table-container{overflow-x:auto;border-radius:12px;border:1px solid rgba(255,255,255,0.06)}
+table{width:100%;border-collapse:collapse}
+th{background:rgba(255,255,255,0.03);padding:12px 16px;text-align:left;font-weight:600;font-size:13px;color:#94a3b8;text-transform:uppercase;letter-spacing:.05em}
+td{padding:12px 16px;border-top:1px solid rgba(255,255,255,0.04);font-size:14px}
+tr:hover td{background:rgba(255,255,255,0.02)}
+.badge{display:inline-block;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:600;text-transform:uppercase}
+.badge-green{background:rgba(16,185,129,0.15);color:#10b981}
+.badge-red{background:rgba(239,68,68,0.15);color:#ef4444}
+.badge-blue{background:rgba(59,130,246,0.15);color:#3b82f6}
+.badge-yellow{background:rgba(245,158,11,0.15);color:#f59e0b}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.6);backdrop-filter:blur(4px);z-index:100;display:flex;align-items:center;justify-content:center;animation:fadeIn .2s}
+.modal{background:linear-gradient(135deg,#1a1a2e,#16213e);border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:32px;max-width:540px;width:90%;max-height:90vh;overflow-y:auto}
+.warning-banner{background:linear-gradient(135deg,rgba(239,68,68,0.15),rgba(220,38,38,0.1));border:1px solid rgba(239,68,68,0.2);border-radius:12px;padding:16px 20px;display:flex;align-items:center;gap:12px;margin-bottom:20px;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.85}}
+.toggle{position:relative;width:44px;height:24px;background:rgba(255,255,255,0.1);border-radius:12px;cursor:pointer;transition:all .3s}
+.toggle.on{background:#10b981}
+.toggle::after{content:'';position:absolute;width:18px;height:18px;background:#fff;border-radius:50%;top:3px;left:3px;transition:all .3s}
+.toggle.on::after{left:23px}
+@media(max-width:768px){.sidebar{transform:translateX(-100%)}.sidebar.open{transform:translateX(0)}.main{margin-left:0}}
+.hamburger{display:none;position:fixed;top:16px;left:16px;z-index:60;background:rgba(26,26,46,0.9);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:8px 12px;color:#e2e8f0;cursor:pointer}
+@media(max-width:768px){.hamburger{display:block}}
+</style>
+</head>
+<body>
+<!-- Hamburger for mobile -->
+<button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')" id="hamburger-btn">☰</button>
+
+<!-- Sidebar -->
+<nav class="sidebar" id="sidebar">
+<div class="p-6 border-b border-white/5">
+<h1 class="text-xl font-bold bg-gradient-to-r from-emerald-400 to-emerald-600 bg-clip-text text-transparent" id="brand-name">FlowOS</h1>
+<p class="text-xs text-slate-500 mt-1" id="company-display">Cash Flow Intelligence</p>
+</div>
+<div class="mt-4 flex flex-col gap-1">
+<a href="#" class="active" data-view="dashboard" id="nav-dashboard">
+<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+Dashboard</a>
+<a href="#" data-view="cashflow" id="nav-cashflow">
+<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+Cash Flow</a>
+<a href="#" data-view="forecast" id="nav-forecast">
+<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+Forecast</a>
+<a href="#" data-view="scenarios" id="nav-scenarios">
+<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+Scenarios</a>
+<a href="#" data-view="actuals" id="nav-actuals">
+<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+Actuals</a>
+<a href="#" data-view="settings" id="nav-settings">
+<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+Settings</a>
+</div>
+<div class="absolute bottom-4 left-4 right-4">
+<div class="card p-4">
+<p class="text-xs text-slate-500">Data stored locally</p>
+<p class="text-xs text-slate-400 mt-1">Last saved: <span id="last-saved">Never</span></p>
+</div>
+</div>
+</nav>
+
+<!-- Main Content -->
+<main class="main" id="main-content">
+
+<!-- DASHBOARD VIEW -->
+<div class="view active" id="view-dashboard">
+<div id="warning-banner-container"></div>
+<div class="flex justify-between items-center mb-6 flex-wrap gap-4">
+<div><h2 class="text-2xl font-bold">Dashboard</h2><p class="text-slate-400 text-sm mt-1">Cash flow overview &amp; forecast</p></div>
+<div class="flex gap-3">
+<div class="flex items-center gap-2"><label class="text-sm text-slate-400">Starting Balance:</label>
+<input type="text" id="dash-starting-balance" class="w-40" placeholder="R 0.00" onchange="updateStartingBalance(this.value)"></div>
+</div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+<div class="card" id="card-opening"><p class="text-xs text-slate-400 uppercase tracking-wider mb-2">Opening Balance</p><p class="text-2xl font-bold text-white" id="dash-opening">R 0.00</p></div>
+<div class="card" id="card-inflows"><p class="text-xs text-slate-400 uppercase tracking-wider mb-2">Total Inflows</p><p class="text-2xl font-bold text-emerald-400" id="dash-inflows">R 0.00</p></div>
+<div class="card" id="card-outflows"><p class="text-xs text-slate-400 uppercase tracking-wider mb-2">Total Outflows</p><p class="text-2xl font-bold text-red-400" id="dash-outflows">R 0.00</p></div>
+<div class="card" id="card-closing"><p class="text-xs text-slate-400 uppercase tracking-wider mb-2">Closing Balance</p><p class="text-2xl font-bold" id="dash-closing">R 0.00</p></div>
+</div>
+<div class="card mb-6"><div class="flex justify-between items-center mb-4"><h3 class="font-semibold">13-Week Rolling Forecast</h3><div class="flex gap-2"><span class="badge badge-green">● Positive</span><span class="badge badge-red">● Negative</span></div></div><canvas id="forecast-chart" height="100"></canvas></div>
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+<div class="card"><h3 class="font-semibold mb-4">Cash In vs Cash Out (Monthly)</h3><canvas id="monthly-chart" height="140"></canvas></div>
+<div class="card"><h3 class="font-semibold mb-4">Expense Breakdown</h3><canvas id="expense-pie" height="140"></canvas></div>
+</div>
+</div>
+
+<!-- CASH FLOW VIEW -->
+<div class="view" id="view-cashflow">
+<div class="flex justify-between items-center mb-6 flex-wrap gap-4">
+<div><h2 class="text-2xl font-bold">Cash Flow Entries</h2><p class="text-slate-400 text-sm mt-1">Manage income &amp; expenses</p></div>
+<div class="flex gap-3">
+<button class="btn-primary" onclick="openEntryModal('income')" id="btn-add-income">+ Add Income</button>
+<button class="btn-secondary" onclick="openEntryModal('expense')" id="btn-add-expense">+ Add Expense</button>
+</div>
+</div>
+<div class="flex gap-3 mb-4 flex-wrap">
+<select id="filter-type" class="w-40" onchange="renderEntries()"><option value="all">All Types</option><option value="income">Income</option><option value="expense">Expense</option></select>
+<select id="filter-category" class="w-40" onchange="renderEntries()"><option value="all">All Categories</option></select>
+<select id="filter-status" class="w-40" onchange="renderEntries()"><option value="all">All Status</option><option value="forecast">Forecast</option><option value="actual">Actual</option></select>
+</div>
+<div class="table-container"><table><thead><tr><th>Name</th><th>Type</th><th>Category</th><th>Amount</th><th>Date</th><th>Recurring</th><th>Status</th><th>Actions</th></tr></thead><tbody id="entries-tbody"></tbody></table></div>
+</div>
+
+<!-- FORECAST VIEW -->
+<div class="view" id="view-forecast">
+<div class="flex justify-between items-center mb-6 flex-wrap gap-4">
+<div><h2 class="text-2xl font-bold">13-Week Forecast</h2><p class="text-slate-400 text-sm mt-1">Week-by-week cash flow projection</p></div>
+<button class="btn-secondary" onclick="exportCSV()" id="btn-export-csv">📥 Export CSV</button>
+</div>
+<div class="table-container"><table><thead><tr><th>Week</th><th>Period</th><th>Opening</th><th>Inflows</th><th>Outflows</th><th>Net</th><th>Closing</th><th>Variance</th></tr></thead><tbody id="forecast-tbody"></tbody></table></div>
+</div>
+
+<!-- SCENARIOS VIEW -->
+<div class="view" id="view-scenarios">
+<div class="flex justify-between items-center mb-6"><div><h2 class="text-2xl font-bold">Scenario Planner</h2><p class="text-slate-400 text-sm mt-1">Compare best, base, and worst case scenarios</p></div></div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6" id="scenario-cards"></div>
+<div class="card mb-6"><h3 class="font-semibold mb-4">Scenario Comparison</h3><canvas id="scenario-chart" height="100"></canvas></div>
+<div class="card"><h3 class="font-semibold mb-4">Negative Cash Flow Warnings</h3><div id="scenario-warnings"></div></div>
+</div>
+
+<!-- ACTUALS VIEW -->
+<div class="view" id="view-actuals">
+<div class="flex justify-between items-center mb-6"><div><h2 class="text-2xl font-bold">Actuals vs Budget</h2><p class="text-slate-400 text-sm mt-1">Track forecast accuracy</p></div></div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+<div class="card"><p class="text-xs text-slate-400 uppercase tracking-wider mb-2">Forecast Accuracy</p><p class="text-2xl font-bold text-emerald-400" id="accuracy-pct">—</p></div>
+<div class="card"><p class="text-xs text-slate-400 uppercase tracking-wider mb-2">Total Forecasted</p><p class="text-2xl font-bold" id="total-forecasted">R 0.00</p></div>
+<div class="card"><p class="text-xs text-slate-400 uppercase tracking-wider mb-2">Total Actual</p><p class="text-2xl font-bold" id="total-actual">R 0.00</p></div>
+</div>
+<div class="table-container"><table><thead><tr><th>Name</th><th>Type</th><th>Category</th><th>Forecasted</th><th>Actual</th><th>Variance</th><th>Status</th><th>Actions</th></tr></thead><tbody id="actuals-tbody"></tbody></table></div>
+</div>
+
+<!-- SETTINGS VIEW -->
+<div class="view" id="view-settings">
+<div class="mb-6"><h2 class="text-2xl font-bold">Settings</h2><p class="text-slate-400 text-sm mt-1">Configure your workspace</p></div>
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+<div class="card">
+<h3 class="font-semibold mb-4">Company Details</h3>
+<div class="space-y-4">
+<div><label class="block text-sm text-slate-400 mb-1">Company Name</label><input type="text" id="set-company" placeholder="Your Company (Pty) Ltd" onchange="saveSettings()"></div>
+<div><label class="block text-sm text-slate-400 mb-1">Starting Cash Balance (ZAR)</label><input type="number" id="set-balance" placeholder="0" onchange="saveSettings()"></div>
+<div><label class="block text-sm text-slate-400 mb-1">Minimum Cash Buffer Alert (ZAR)</label><input type="number" id="set-buffer" placeholder="50000" onchange="saveSettings()"></div>
+<div><label class="block text-sm text-slate-400 mb-1">Financial Year Start Month</label><select id="set-fy-month" onchange="saveSettings()"><option value="1">January</option><option value="2">February</option><option value="3" selected>March</option><option value="4">April</option><option value="5">May</option><option value="6">June</option><option value="7">July</option><option value="8">August</option><option value="9">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option></select></div>
+<div class="flex items-center justify-between"><label class="text-sm text-slate-400">VAT Registered (15%)</label><div class="toggle" id="set-vat" onclick="this.classList.toggle('on');saveSettings()"></div></div>
+</div>
+</div>
+<div class="card">
+<h3 class="font-semibold mb-4">Data Management</h3>
+<div class="space-y-4">
+<button class="btn-secondary w-full" onclick="exportJSON()" id="btn-export-json">📦 Export All Data (JSON Backup)</button>
+<div><label class="block text-sm text-slate-400 mb-1">Import Data (JSON)</label><input type="file" id="import-file" accept=".json" onchange="importJSON(event)" class="text-sm"></div>
+<button class="btn-danger w-full" onclick="clearAllData()" id="btn-clear-data">🗑️ Clear All Data</button>
+</div>
+</div>
+</div>
+</div>
+
+</main>
+
+<!-- Entry Modal -->
+<div id="entry-modal" class="modal-overlay" style="display:none">
+<div class="modal">
+<div class="flex justify-between items-center mb-6"><h3 class="text-lg font-bold" id="modal-title">Add Entry</h3><button onclick="closeModal()" class="text-slate-400 hover:text-white text-xl">&times;</button></div>
+<form id="entry-form" onsubmit="saveEntry(event)" class="space-y-4">
+<input type="hidden" id="entry-id">
+<input type="hidden" id="entry-type">
+<div><label class="block text-sm text-slate-400 mb-1">Name</label><input type="text" id="entry-name" required placeholder="e.g. Monthly Rent"></div>
+<div><label class="block text-sm text-slate-400 mb-1">Category</label><select id="entry-category" required></select></div>
+<div><label class="block text-sm text-slate-400 mb-1">Amount (ZAR)</label><input type="number" id="entry-amount" required min="0" step="0.01" placeholder="0.00"></div>
+<div id="vat-toggle-row" style="display:none"><div class="flex items-center justify-between"><label class="text-sm text-slate-400">VAT Inclusive</label><div class="toggle" id="entry-vat" onclick="this.classList.toggle('on')"></div></div></div>
+<div><label class="block text-sm text-slate-400 mb-1">Date</label><input type="date" id="entry-date" required></div>
+<div><label class="block text-sm text-slate-400 mb-1">Recurring</label><select id="entry-recurring"><option value="none">Not Recurring</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select></div>
+<div class="flex items-center justify-between"><label class="text-sm text-slate-400">Mark as Actual (Paid/Received)</label><div class="toggle" id="entry-actual" onclick="this.classList.toggle('on')"></div></div>
+<div class="flex gap-3 mt-6"><button type="submit" class="btn-primary flex-1">Save Entry</button><button type="button" onclick="closeModal()" class="btn-secondary flex-1">Cancel</button></div>
+</form>
+</div>
+</div>
+
+<!-- Actual Amount Modal -->
+<div id="actual-modal" class="modal-overlay" style="display:none">
+<div class="modal">
+<div class="flex justify-between items-center mb-6"><h3 class="text-lg font-bold">Record Actual Amount</h3><button onclick="closeActualModal()" class="text-slate-400 hover:text-white text-xl">&times;</button></div>
+<form onsubmit="saveActualAmount(event)" class="space-y-4">
+<input type="hidden" id="actual-entry-id">
+<div><label class="block text-sm text-slate-400 mb-1">Forecasted Amount</label><p class="text-lg font-semibold" id="actual-forecast-display">R 0.00</p></div>
+<div><label class="block text-sm text-slate-400 mb-1">Actual Amount (ZAR)</label><input type="number" id="actual-amount" required min="0" step="0.01" placeholder="0.00"></div>
+<div class="flex gap-3 mt-6"><button type="submit" class="btn-primary flex-1">Save Actual</button><button type="button" onclick="closeActualModal()" class="btn-secondary flex-1">Cancel</button></div>
+</form>
+</div>
+</div>
+
+<script>
+// ===== DATA LAYER =====
+const INCOME_CATS=['Sales','Loans','Investments','Grants','Other'];
+const EXPENSE_CATS=['Rent','Salaries','Suppliers','Tax (PAYE/VAT)','Utilities','Marketing','Other'];
+let DB={entries:[],settings:{company:'',balance:0,buffer:50000,fyMonth:3,vat:false},scenarios:[
+{name:'Base Case',revAdj:0,expAdj:0},
+{name:'Best Case',revAdj:20,expAdj:-10},
+{name:'Worst Case',revAdj:-25,expAdj:15}
+]};
+let charts={};
+
+function load(){try{const d=localStorage.getItem('flowos');if(d)DB=JSON.parse(d)}catch(e){}}
+function save(){DB._saved=new Date().toISOString();localStorage.setItem('flowos',JSON.stringify(DB));const el=document.getElementById('last-saved');if(el)el.textContent=new Date().toLocaleTimeString()}
+function R(n){return'R '+Number(n||0).toLocaleString('en-ZA',{minimumFractionDigits:2,maximumFractionDigits:2})}
+
+// ===== NAVIGATION =====
+document.querySelectorAll('.sidebar a[data-view]').forEach(a=>{a.addEventListener('click',e=>{e.preventDefault();document.querySelectorAll('.sidebar a').forEach(l=>l.classList.remove('active'));a.classList.add('active');document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));document.getElementById('view-'+a.dataset.view).classList.add('active');document.querySelector('.sidebar').classList.remove('open');refreshView(a.dataset.view)})});
+
+function refreshView(v){
+if(v==='dashboard')renderDashboard();
+if(v==='cashflow')renderEntries();
+if(v==='forecast')renderForecastTable();
+if(v==='scenarios')renderScenarios();
+if(v==='actuals')renderActuals();
+if(v==='settings')loadSettings();
+}
+
+// ===== SETTINGS =====
+function loadSettings(){
+document.getElementById('set-company').value=DB.settings.company||'';
+document.getElementById('set-balance').value=DB.settings.balance||0;
+document.getElementById('set-buffer').value=DB.settings.buffer||50000;
+document.getElementById('set-fy-month').value=DB.settings.fyMonth||3;
+const vt=document.getElementById('set-vat');if(DB.settings.vat)vt.classList.add('on');else vt.classList.remove('on');
+document.getElementById('company-display').textContent=DB.settings.company||'Cash Flow Intelligence';
+}
+function saveSettings(){
+DB.settings.company=document.getElementById('set-company').value;
+DB.settings.balance=parseFloat(document.getElementById('set-balance').value)||0;
+DB.settings.buffer=parseFloat(document.getElementById('set-buffer').value)||50000;
+DB.settings.fyMonth=parseInt(document.getElementById('set-fy-month').value)||3;
+DB.settings.vat=document.getElementById('set-vat').classList.contains('on');
+document.getElementById('company-display').textContent=DB.settings.company||'Cash Flow Intelligence';
+document.getElementById('brand-name').textContent=DB.settings.company?DB.settings.company:'FlowOS';
+save();
+}
+function updateStartingBalance(v){
+DB.settings.balance=parseFloat(v.replace(/[^\d.-]/g,''))||0;
+document.getElementById('set-balance').value=DB.settings.balance;save();renderDashboard();
+}
+
+// ===== ENTRIES =====
+function openEntryModal(type,id){
+document.getElementById('entry-modal').style.display='flex';
+document.getElementById('entry-type').value=type;
+document.getElementById('modal-title').textContent=id?'Edit Entry':'Add '+(type==='income'?'Income':'Expense');
+const catSel=document.getElementById('entry-category');
+catSel.innerHTML='';
+(type==='income'?INCOME_CATS:EXPENSE_CATS).forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;catSel.appendChild(o)});
+const vr=document.getElementById('vat-toggle-row');vr.style.display=DB.settings.vat?'block':'none';
+if(id){const e=DB.entries.find(x=>x.id===id);if(e){document.getElementById('entry-id').value=e.id;document.getElementById('entry-name').value=e.name;document.getElementById('entry-category').value=e.category;document.getElementById('entry-amount').value=e.amount;document.getElementById('entry-date').value=e.date;document.getElementById('entry-recurring').value=e.recurring||'none';const at=document.getElementById('entry-actual');if(e.isActual)at.classList.add('on');else at.classList.remove('on');const vt=document.getElementById('entry-vat');if(e.vatInclusive)vt.classList.add('on');else vt.classList.remove('on')}}
+else{document.getElementById('entry-id').value='';document.getElementById('entry-form').reset();document.getElementById('entry-actual').classList.remove('on');document.getElementById('entry-vat').classList.remove('on');document.getElementById('entry-date').value=new Date().toISOString().split('T')[0]}
+}
+function closeModal(){document.getElementById('entry-modal').style.display='none'}
+function saveEntry(e){
+e.preventDefault();
+const id=document.getElementById('entry-id').value;
+const entry={
+id:id||Date.now().toString(36)+Math.random().toString(36).slice(2,6),
+type:document.getElementById('entry-type').value,
+name:document.getElementById('entry-name').value,
+category:document.getElementById('entry-category').value,
+amount:parseFloat(document.getElementById('entry-amount').value)||0,
+date:document.getElementById('entry-date').value,
+recurring:document.getElementById('entry-recurring').value,
+isActual:document.getElementById('entry-actual').classList.contains('on'),
+vatInclusive:document.getElementById('entry-vat').classList.contains('on'),
+actualAmount:null
+};
+if(id){const idx=DB.entries.findIndex(x=>x.id===id);if(idx>=0){entry.actualAmount=DB.entries[idx].actualAmount;DB.entries[idx]=entry}}
+else DB.entries.push(entry);
+save();closeModal();renderEntries();
+}
+function deleteEntry(id){if(confirm('Delete this entry?')){DB.entries=DB.entries.filter(x=>x.id!==id);save();renderEntries()}}
+
+function renderEntries(){
+const ft=document.getElementById('filter-type').value;
+const fc=document.getElementById('filter-category').value;
+const fs=document.getElementById('filter-status').value;
+// Update category filter options
+const catF=document.getElementById('filter-category');
+const curVal=catF.value;
+catF.innerHTML='<option value="all">All Categories</option>';
+[...INCOME_CATS,...EXPENSE_CATS].forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;catF.appendChild(o)});
+catF.value=curVal;
+let entries=DB.entries.filter(e=>{
+if(ft!=='all'&&e.type!==ft)return false;
+if(fc!=='all'&&e.category!==fc)return false;
+if(fs==='forecast'&&e.isActual)return false;
+if(fs==='actual'&&!e.isActual)return false;
+return true;
+}).sort((a,b)=>new Date(a.date)-new Date(b.date));
+const tbody=document.getElementById('entries-tbody');
+tbody.innerHTML=entries.length===0?'<tr><td colspan="8" class="text-center text-slate-500 py-8">No entries yet. Add income or expense to get started.</td></tr>':'';
+entries.forEach(e=>{
+const tr=document.createElement('tr');
+tr.innerHTML=`<td class="font-medium">${e.name}</td>
+<td><span class="badge ${e.type==='income'?'badge-green':'badge-red'}">${e.type}</span></td>
+<td>${e.category}</td>
+<td class="${e.type==='income'?'text-emerald-400':'text-red-400'} font-semibold">${R(e.amount)}</td>
+<td>${new Date(e.date).toLocaleDateString('en-ZA')}</td>
+<td>${e.recurring==='none'?'—':e.recurring}</td>
+<td><span class="badge ${e.isActual?'badge-blue':'badge-yellow'}">${e.isActual?'Actual':'Forecast'}</span></td>
+<td class="flex gap-2">
+<button onclick="openEntryModal('${e.type}','${e.id}')" class="text-blue-400 hover:text-blue-300 text-sm">Edit</button>
+<button onclick="deleteEntry('${e.id}')" class="text-red-400 hover:text-red-300 text-sm">Delete</button>
+</td>`;
+tbody.appendChild(tr);
+});
+}
+
+// ===== 13 WEEK FORECAST =====
+function getWeekStart(d){const dt=new Date(d);dt.setDate(dt.getDate()-dt.getDay()+1);dt.setHours(0,0,0,0);return dt}
+function getWeeks(){
+const weeks=[];const now=getWeekStart(new Date());
+for(let i=0;i<13;i++){const s=new Date(now);s.setDate(s.getDate()+i*7);const e=new Date(s);e.setDate(e.getDate()+6);weeks.push({start:s,end:e,label:'W'+(i+1),period:s.toLocaleDateString('en-ZA',{day:'numeric',month:'short'})+' – '+e.toLocaleDateString('en-ZA',{day:'numeric',month:'short'})})}
+return weeks;
+}
+
+function expandRecurring(entries,startDate,endDate){
+const all=[];
+entries.forEach(e=>{
+const d=new Date(e.date);
+if(e.recurring==='none'){if(d>=startDate&&d<=endDate)all.push({...e,effectiveDate:d})}
+else if(e.recurring==='weekly'){
+let cur=new Date(d);while(cur<=endDate){if(cur>=startDate)all.push({...e,effectiveDate:new Date(cur)});cur.setDate(cur.getDate()+7)}
+}else if(e.recurring==='monthly'){
+let cur=new Date(d);while(cur<=endDate){if(cur>=startDate)all.push({...e,effectiveDate:new Date(cur)});cur.setMonth(cur.getMonth()+1)}
+}
+});
+return all;
+}
+
+function calcForecast(revMult=1,expMult=1){
+const weeks=getWeeks();const startDate=weeks[0].start;const endDate=weeks[12].end;
+const expanded=expandRecurring(DB.entries,startDate,endDate);
+let balance=DB.settings.balance||0;const result=[];
+weeks.forEach((w,i)=>{
+const opening=balance;
+let inflows=0,outflows=0;
+expanded.forEach(e=>{
+if(e.effectiveDate>=w.start&&e.effectiveDate<=w.end){
+if(e.type==='income')inflows+=e.amount*revMult;
+else outflows+=e.amount*expMult;
+}
+});
+const net=inflows-outflows;balance=opening+net;
+const prevClosing=i>0?result[i-1].closing:DB.settings.balance;
+const variance=i>0?balance-prevClosing:0;
+result.push({...w,opening,inflows,outflows,net,closing:balance,variance});
+});
+return result;
+}
+
+function renderForecastTable(){
+const data=calcForecast();const tbody=document.getElementById('forecast-tbody');tbody.innerHTML='';
+data.forEach(w=>{
+const neg=w.closing<0;const belowBuf=w.closing<(DB.settings.buffer||0);
+const tr=document.createElement('tr');
+tr.style.background=neg?'rgba(239,68,68,0.08)':belowBuf?'rgba(245,158,11,0.06)':'';
+tr.innerHTML=`<td class="font-semibold">${w.label}</td><td class="text-sm text-slate-400">${w.period}</td>
+<td>${R(w.opening)}</td><td class="text-emerald-400">${R(w.inflows)}</td><td class="text-red-400">${R(w.outflows)}</td>
+<td class="${w.net>=0?'text-emerald-400':'text-red-400'} font-semibold">${R(w.net)}</td>
+<td class="${w.closing>=0?'text-emerald-400':'text-red-400'} font-bold">${R(w.closing)}</td>
+<td class="${w.variance>=0?'text-emerald-400':'text-red-400'}">${w.variance>=0?'+':''}${R(w.variance)}</td>`;
+tbody.appendChild(tr);
+});
+}
+
+function exportCSV(){
+const data=calcForecast();
+let csv='Week,Period,Opening,Inflows,Outflows,Net,Closing,Variance\n';
+data.forEach(w=>{csv+=`${w.label},"${w.period}",${w.opening.toFixed(2)},${w.inflows.toFixed(2)},${w.outflows.toFixed(2)},${w.net.toFixed(2)},${w.closing.toFixed(2)},${w.variance.toFixed(2)}\n`});
+const blob=new Blob([csv],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='flowos_forecast_'+new Date().toISOString().split('T')[0]+'.csv';a.click();
+}
+
+// ===== DASHBOARD =====
+function renderDashboard(){
+document.getElementById('dash-starting-balance').value=R(DB.settings.balance);
+const data=calcForecast();
+const totalIn=data.reduce((s,w)=>s+w.inflows,0);
+const totalOut=data.reduce((s,w)=>s+w.outflows,0);
+document.getElementById('dash-opening').textContent=R(DB.settings.balance);
+document.getElementById('dash-inflows').textContent=R(totalIn);
+document.getElementById('dash-outflows').textContent=R(totalOut);
+const closing=data.length?data[data.length-1].closing:DB.settings.balance;
+document.getElementById('dash-closing').textContent=R(closing);
+document.getElementById('dash-closing').className='text-2xl font-bold '+(closing>=0?'text-emerald-400':'text-red-400');
+// Warning banner
+const banner=document.getElementById('warning-banner-container');
+const negWeeks=data.slice(0,4).filter(w=>w.closing<0);
+const bufWeeks=data.slice(0,4).filter(w=>w.closing<DB.settings.buffer&&w.closing>=0);
+if(negWeeks.length>0){banner.innerHTML=`<div class="warning-banner"><span class="text-2xl">⚠️</span><div><p class="font-semibold text-red-400">Negative Cash Flow Alert!</p><p class="text-sm text-slate-300">Cash flow goes negative in ${negWeeks.map(w=>w.label).join(', ')} within the next 4 weeks.</p></div></div>`}
+else if(bufWeeks.length>0){banner.innerHTML=`<div class="warning-banner" style="background:linear-gradient(135deg,rgba(245,158,11,0.15),rgba(217,119,6,0.1));border-color:rgba(245,158,11,0.2)"><span class="text-2xl">⚡</span><div><p class="font-semibold text-yellow-400">Buffer Warning</p><p class="text-sm text-slate-300">Cash drops below ${R(DB.settings.buffer)} buffer in ${bufWeeks.map(w=>w.label).join(', ')}.</p></div></div>`}
+else{banner.innerHTML=''}
+// Forecast chart
+const labels=data.map(w=>w.label);const closings=data.map(w=>w.closing);
+if(charts.forecast)charts.forecast.destroy();
+const ctx=document.getElementById('forecast-chart').getContext('2d');
+const gradient=ctx.createLinearGradient(0,0,0,300);
+gradient.addColorStop(0,'rgba(16,185,129,0.3)');gradient.addColorStop(1,'rgba(16,185,129,0)');
+charts.forecast=new Chart(ctx,{type:'line',data:{labels,datasets:[
+{label:'Closing Balance',data:closings,borderColor:'#10b981',backgroundColor:gradient,fill:true,tension:.4,pointBackgroundColor:closings.map(v=>v<0?'#ef4444':'#10b981'),pointBorderColor:closings.map(v=>v<0?'#ef4444':'#10b981'),pointRadius:5},
+{label:'Buffer Line',data:Array(13).fill(DB.settings.buffer||0),borderColor:'rgba(245,158,11,0.4)',borderDash:[5,5],pointRadius:0,fill:false}
+]},options:{responsive:true,plugins:{legend:{labels:{color:'#94a3b8'}}},scales:{x:{ticks:{color:'#64748b'},grid:{color:'rgba(255,255,255,0.03)'}},y:{ticks:{color:'#64748b',callback:v=>'R '+v.toLocaleString()},grid:{color:'rgba(255,255,255,0.03)'}}}}});
+// Monthly bar chart
+const months={};data.forEach(w=>{const m=w.start.toLocaleDateString('en-ZA',{month:'short'});if(!months[m])months[m]={inflows:0,outflows:0};months[m].inflows+=w.inflows;months[m].outflows+=w.outflows});
+if(charts.monthly)charts.monthly.destroy();
+charts.monthly=new Chart(document.getElementById('monthly-chart'),{type:'bar',data:{labels:Object.keys(months),datasets:[
+{label:'Inflows',data:Object.values(months).map(m=>m.inflows),backgroundColor:'rgba(16,185,129,0.6)',borderRadius:6},
+{label:'Outflows',data:Object.values(months).map(m=>m.outflows),backgroundColor:'rgba(239,68,68,0.6)',borderRadius:6}
+]},options:{responsive:true,plugins:{legend:{labels:{color:'#94a3b8'}}},scales:{x:{ticks:{color:'#64748b'},grid:{color:'rgba(255,255,255,0.03)'}},y:{ticks:{color:'#64748b',callback:v=>'R '+v.toLocaleString()},grid:{color:'rgba(255,255,255,0.03)'}}}}});
+// Expense pie
+const catTotals={};DB.entries.filter(e=>e.type==='expense').forEach(e=>{catTotals[e.category]=(catTotals[e.category]||0)+e.amount});
+if(charts.pie)charts.pie.destroy();
+const pieColors=['#10b981','#3b82f6','#f59e0b','#ef4444','#8b5cf6','#ec4899','#6366f1'];
+charts.pie=new Chart(document.getElementById('expense-pie'),{type:'doughnut',data:{labels:Object.keys(catTotals),datasets:[{data:Object.values(catTotals),backgroundColor:pieColors.slice(0,Object.keys(catTotals).length),borderWidth:0}]},options:{responsive:true,plugins:{legend:{position:'right',labels:{color:'#94a3b8',padding:12}}}}});
+}
+
+// ===== SCENARIOS =====
+function renderScenarios(){
+const container=document.getElementById('scenario-cards');container.innerHTML='';
+DB.scenarios.forEach((s,i)=>{
+const div=document.createElement('div');div.className='card';
+div.innerHTML=`<h4 class="font-semibold mb-4 text-lg">${s.name}</h4>
+<div class="space-y-3">
+<div><label class="block text-sm text-slate-400 mb-1">Scenario Name</label><input type="text" value="${s.name}" onchange="DB.scenarios[${i}].name=this.value;save();renderScenarios()" class="w-full"></div>
+<div><label class="block text-sm text-slate-400 mb-1">Revenue Adjustment (%)</label><div class="flex items-center gap-2"><input type="range" min="-50" max="50" value="${s.revAdj}" oninput="DB.scenarios[${i}].revAdj=parseInt(this.value);this.nextElementSibling.textContent=this.value+'%';save();renderScenarioChart()" class="flex-1" style="accent-color:#10b981"><span class="text-sm font-semibold w-12 text-right">${s.revAdj}%</span></div></div>
+<div><label class="block text-sm text-slate-400 mb-1">Expense Adjustment (%)</label><div class="flex items-center gap-2"><input type="range" min="-50" max="50" value="${s.expAdj}" oninput="DB.scenarios[${i}].expAdj=parseInt(this.value);this.nextElementSibling.textContent=this.value+'%';save();renderScenarioChart()" class="flex-1" style="accent-color:#ef4444"><span class="text-sm font-semibold w-12 text-right">${s.expAdj}%</span></div></div>
+</div>`;
+container.appendChild(div);
+});
+renderScenarioChart();
+}
+
+function renderScenarioChart(){
+const colors=['#10b981','#3b82f6','#ef4444'];
+const datasets=DB.scenarios.map((s,i)=>{
+const data=calcForecast(1+s.revAdj/100,1+s.expAdj/100);
+return{label:s.name,data:data.map(w=>w.closing),borderColor:colors[i],backgroundColor:'transparent',tension:.4,pointRadius:3,pointBackgroundColor:colors[i]};
+});
+const labels=getWeeks().map(w=>w.label);
+if(charts.scenario)charts.scenario.destroy();
+charts.scenario=new Chart(document.getElementById('scenario-chart'),{type:'line',data:{labels,datasets},options:{responsive:true,plugins:{legend:{labels:{color:'#94a3b8'}}},scales:{x:{ticks:{color:'#64748b'},grid:{color:'rgba(255,255,255,0.03)'}},y:{ticks:{color:'#64748b',callback:v=>'R '+v.toLocaleString()},grid:{color:'rgba(255,255,255,0.03)'}}}}});
+// Warnings
+const warn=document.getElementById('scenario-warnings');warn.innerHTML='';
+DB.scenarios.forEach((s,i)=>{
+const data=calcForecast(1+s.revAdj/100,1+s.expAdj/100);
+const negW=data.filter(w=>w.closing<0);
+const div=document.createElement('div');div.className='flex items-center gap-3 py-2 border-b border-white/5';
+if(negW.length>0)div.innerHTML=`<span class="badge badge-red">⚠</span><span class="font-medium">${s.name}:</span><span class="text-sm text-red-400">Negative cash flow in weeks ${negW.map(w=>w.label).join(', ')}</span>`;
+else div.innerHTML=`<span class="badge badge-green">✓</span><span class="font-medium">${s.name}:</span><span class="text-sm text-emerald-400">No negative cash flow detected</span>`;
+warn.appendChild(div);
+});
+}
+
+// ===== ACTUALS =====
+function renderActuals(){
+const entries=DB.entries.filter(e=>e.date).sort((a,b)=>new Date(a.date)-new Date(b.date));
+const tbody=document.getElementById('actuals-tbody');tbody.innerHTML='';
+let totalF=0,totalA=0,matchCount=0,totalCount=0;
+entries.forEach(e=>{
+totalF+=e.amount;totalCount++;
+const hasActual=e.actualAmount!==null&&e.actualAmount!==undefined;
+if(hasActual){totalA+=e.actualAmount;matchCount++}
+const variance=hasActual?e.actualAmount-e.amount:null;
+const tr=document.createElement('tr');
+tr.innerHTML=`<td class="font-medium">${e.name}</td>
+<td><span class="badge ${e.type==='income'?'badge-green':'badge-red'}">${e.type}</span></td>
+<td>${e.category}</td>
+<td class="font-semibold">${R(e.amount)}</td>
+<td class="font-semibold">${hasActual?R(e.actualAmount):'—'}</td>
+<td class="${variance!==null?(variance>=0?'text-emerald-400':'text-red-400'):''} font-semibold">${variance!==null?((variance>=0?'+':'')+R(variance)):'—'}</td>
+<td>${hasActual?'<span class="badge badge-blue">Recorded</span>':'<span class="badge badge-yellow">Pending</span>'}</td>
+<td><button onclick="openActualModal('${e.id}')" class="text-blue-400 hover:text-blue-300 text-sm">${hasActual?'Update':'Record'}</button></td>`;
+tbody.appendChild(tr);
+});
+document.getElementById('total-forecasted').textContent=R(totalF);
+document.getElementById('total-actual').textContent=R(totalA);
+const accuracy=matchCount>0?Math.round((1-Math.abs(totalA-totalF)/(totalF||1))*100):0;
+document.getElementById('accuracy-pct').textContent=matchCount>0?Math.max(0,accuracy)+'%':'—';
+}
+
+function openActualModal(id){
+const e=DB.entries.find(x=>x.id===id);if(!e)return;
+document.getElementById('actual-modal').style.display='flex';
+document.getElementById('actual-entry-id').value=id;
+document.getElementById('actual-forecast-display').textContent=R(e.amount);
+document.getElementById('actual-amount').value=e.actualAmount||'';
+}
+function closeActualModal(){document.getElementById('actual-modal').style.display='none'}
+function saveActualAmount(ev){
+ev.preventDefault();
+const id=document.getElementById('actual-entry-id').value;
+const amt=parseFloat(document.getElementById('actual-amount').value)||0;
+const idx=DB.entries.findIndex(x=>x.id===id);
+if(idx>=0){DB.entries[idx].actualAmount=amt;DB.entries[idx].isActual=true;save();closeActualModal();renderActuals()}
+}
+
+// ===== DATA MANAGEMENT =====
+function exportJSON(){
+const blob=new Blob([JSON.stringify(DB,null,2)],{type:'application/json'});
+const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='flowos_backup_'+new Date().toISOString().split('T')[0]+'.json';a.click();
+}
+function importJSON(ev){
+const file=ev.target.files[0];if(!file)return;
+const reader=new FileReader();reader.onload=e=>{try{DB=JSON.parse(e.target.result);save();loadSettings();renderDashboard();alert('Data imported successfully!')}catch(err){alert('Invalid JSON file.')}};reader.readAsText(file);
+}
+function clearAllData(){
+if(confirm('⚠️ This will permanently delete ALL your data. Are you sure?')){
+if(confirm('This cannot be undone. Type OK to confirm.')){
+DB={entries:[],settings:{company:'',balance:0,buffer:50000,fyMonth:3,vat:false},scenarios:[{name:'Base Case',revAdj:0,expAdj:0},{name:'Best Case',revAdj:20,expAdj:-10},{name:'Worst Case',revAdj:-25,expAdj:15}]};
+save();loadSettings();renderDashboard();alert('All data cleared.');
+}
+}
+}
+
+// ===== INIT =====
+load();loadSettings();renderDashboard();
+</script>
+</body>
+</html>
